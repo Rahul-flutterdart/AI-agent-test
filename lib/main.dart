@@ -9,7 +9,16 @@ class MainApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(home: CalculatorApp());
+    return MaterialApp(
+      theme: ThemeData(
+        brightness: Brightness.light,
+      ),
+      darkTheme: ThemeData(
+        brightness: Brightness.dark,
+      ),
+      themeMode: ThemeMode.system,
+      home: const CalculatorApp(),
+    );
   }
 }
 
@@ -25,6 +34,8 @@ class _CalculatorAppState extends State<CalculatorApp> {
   String previousNumber = '';
   String operation = '';
   bool shouldResetDisplay = false;
+  String history = '';
+  bool isDarkMode = false;
 
   void onNumberPressed(String number) {
     setState(() {
@@ -67,6 +78,10 @@ class _CalculatorAppState extends State<CalculatorApp> {
         result = num1 * num2;
         break;
       case '/':
+        if (num2 == 0) {
+          display = 'Error';
+          return;
+        }
         result = num1 / num2;
         break;
     }
@@ -74,6 +89,7 @@ class _CalculatorAppState extends State<CalculatorApp> {
     display = result.toStringAsFixed(
       result.truncateToDouble() == result ? 0 : 2,
     );
+    history = '$previousNumber $operation $display =';
     previousNumber = '';
     operation = '';
     shouldResetDisplay = true;
@@ -90,6 +106,28 @@ class _CalculatorAppState extends State<CalculatorApp> {
       previousNumber = '';
       operation = '';
       shouldResetDisplay = false;
+      history = '';
+    });
+  }
+
+  void onDeletePressed() {
+    setState(() {
+      if (display.length > 1) {
+        display = display.substring(0, display.length - 1);
+      } else {
+        display = '0';
+      }
+    });
+  }
+
+  void onThemeTogglePressed() {
+    setState(() {
+      isDarkMode = !isDarkMode;
+      if (isDarkMode) {
+        ThemeMode.system = ThemeMode.dark;
+      } else {
+        ThemeMode.system = ThemeMode.light;
+      }
     });
   }
 
@@ -115,7 +153,18 @@ class _CalculatorAppState extends State<CalculatorApp> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Calculator'), centerTitle: true),
+      appBar: AppBar(
+        title: const Text('Calculator'),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            icon: Icon(
+              isDarkMode ? Icons.light_mode : Icons.dark_mode,
+            ),
+            onPressed: onThemeTogglePressed,
+          ),
+        ],
+      ),
       body: Column(
         children: [
           Expanded(
@@ -123,13 +172,25 @@ class _CalculatorAppState extends State<CalculatorApp> {
               color: Colors.grey[900],
               alignment: Alignment.centerRight,
               padding: const EdgeInsets.all(24),
-              child: Text(
-                display,
-                style: const TextStyle(
-                  fontSize: 48,
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                ),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Text(
+                    history,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      color: Colors.white,
+                    ),
+                  ),
+                  Text(
+                    display,
+                    style: const TextStyle(
+                      fontSize: 48,
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -220,6 +281,11 @@ class _CalculatorAppState extends State<CalculatorApp> {
                       }
                     }),
                     buildButton('=', onEqualPressed, color: Colors.green),
+                  ],
+                ),
+                Row(
+                  children: [
+                    buildButton('DEL', onDeletePressed, color: Colors.red),
                   ],
                 ),
               ],
